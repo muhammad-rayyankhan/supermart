@@ -1,5 +1,5 @@
 """
-Last edited: Oct 13, 2026
+Last edited: Oct 24, 2026
 Purpose: To connect Alembic to the SQLAlchemy Base
 """
 
@@ -12,6 +12,7 @@ from alembic import context
 
 from app.core.config import settings
 from app.db.session import Base
+from app.models import User
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
