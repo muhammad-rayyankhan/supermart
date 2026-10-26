@@ -15,7 +15,7 @@ class ReplenishmentRequest(Base):
     # Prevents requests from asking for zero or negative quantities
     __table_args__ = (
         CheckConstraint(
-            "quantity < 0",
+            "quantity > 0",
             name="ck_replenishment_request_quantity_positive",
         ),
     )
