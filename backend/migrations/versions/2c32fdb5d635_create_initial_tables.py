@@ -60,7 +60,7 @@ def upgrade() -> None:
     sa.Column('reviewed_by', sa.Integer(), nullable=True),
     sa.Column('status', sa.String(length=20), nullable=False),
     sa.Column('notes', sa.Text(), nullable=True),
-    sa.CheckConstraint('quantity < 0', name='ck_replenishment_request_quantity_positive'),
+    sa.CheckConstraint('quantity > 0', name='ck_replenishment_request_quantity_positive'),
     sa.ForeignKeyConstraint(['destination_location_id'], ['stock_locations.id'], ),
     sa.ForeignKeyConstraint(['product_id'], ['products.id'], ),
     sa.ForeignKeyConstraint(['requested_by'], ['users.id'], ),
