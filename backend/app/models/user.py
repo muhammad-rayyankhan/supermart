@@ -4,7 +4,7 @@ Last edited: Oct 24, 2026
 Purpose: To create a Database model named "User", which will define the database table that stores staff accounts and their roles
 """
 from sqlalchemy import Boolean, String
-from sqlalchemy.core import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
 

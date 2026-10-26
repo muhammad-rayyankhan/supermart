@@ -3,7 +3,7 @@ Created at: Oct 26, 2026
 Purpose: Defines the ReplenishmentRequest model to store stock replenishment requests, including product, source and destination locations, quantity, requester, reviewer, status, and notes.
 """
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Test
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
