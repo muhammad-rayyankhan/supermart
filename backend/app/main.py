@@ -1,13 +1,22 @@
 """
 Created at : Oct 4, 2026
-Purpose : Starts and configures the FastAPI application/
+Last edited at : Oct 30, 2026
+Purpose : Starts and configures the FastAPI application and register the API routers
 """
 
 from fastapi import FastAPI
 
+from app.api.v1.products import router as products_router
+
 app = FastAPI(
     title="Supermart Stock Replenishment System",
     version="1.0.0",
+)
+
+# Registers the Product API endpoints under /api/v1
+app.include_router(
+    products_router,
+    prefix="/api/v1"
 )
 
 @app.get("/health/live")
