@@ -1,5 +1,5 @@
 """
-Last edited: Oct 30, 2026
+Last edited: Oct 31, 2026
 Purpose: Defines Pydantic schemas for validating stock location data and formatting stock location information returned by the API
 """
 
@@ -20,5 +20,24 @@ class StockLocationResponse(BaseModel):
     id: int
     name: str
     location_type: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+# Defines the fields required when creating a stock balance
+class StockBalanceCreate(BaseModel):
+    product_id: int = Field(gt=0)
+    location_id: int = Field(gt=0)
+    quantity: int = Field(ge=0)
+
+# Defines the fields that can be updated for an existing stock balance
+class StockBalanceUpdate(BaseModel):
+    quantity: int = Field(ge=0)
+
+# Defines the stock balance information returned by the API
+class StockBalanceResponse(BaseModel):
+    id: int
+    product_id: int
+    location_id: int
+    quantity: int
 
     model_config = ConfigDict(from_attributes=True)
