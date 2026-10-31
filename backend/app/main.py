@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from app.api.v1.products import router as products_router
 from app.api.v1.stock_locations import router as stock_locations_router
 from app.api.v1.stock_balances import router as stock_balances_router
+from app.api.v1.auth import router as auth_router
 
 app = FastAPI(
     title="Supermart Stock Replenishment System",
@@ -26,6 +27,10 @@ app.include_router(
 )
 app.include_router(
     stock_balances_router,
+    prefix="/api/v1"
+)
+app.include_router(
+    auth_router,
     prefix="/api/v1"
 )
 
