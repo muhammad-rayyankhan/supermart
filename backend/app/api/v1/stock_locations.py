@@ -1,0 +1,120 @@
+"""
+Created at: Oct 30, 2026
+Purpose: Defines API endpoints for creating, viewing, updating, and deleting stock locations.
+"""
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.models.stock_location import StockLocation
+from app.schemas.stock import (
+    StockLocationCreate,
+    StockLocationResponse,
+    StockLocationUpdate,
+)
+
+# Creates a router for stock location related API endpoints
+router = APIRouter(
+    prefix="/stock-locations",
+    tags=["Stock Locations"]
+)
+
+@router.get("/", response_model=list[StockLocationResponse])
+def get_stock_locations(db: Session = Depends(get_db)):
+    """Returns all stock locations"""
+    statement = select(StockLocation).order_by(StockLocation.id)
+    return db.scalars(statement).all()
+
+@router.get("/{location_id}", response_model=StockLocationResponse)
+def get_stock_location(location_id: int, db: Session = Depends(get_db)):
+    """Returns one stock location using its database ID"""
+    location = db.get(StockLocation, location_id)
+
+    if location is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Stock location not found"
+        )
+
+    return location
+
+@router.post("/", response_model=StockLocationResponse, status_code=status.HTTP_201_CREATED)
+def create_stock_location(location_data: StockLocationCreate, db: Session = Depends(get_db)):
+    """Creates a new stock location"""
+    location = StockLocation(
+        name=location_data.name,
+        location_type=location_data.location_type
+    )
+
+    db.add(location)
+
+    try:
+        db.commit()
+        db.refresh(location)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A stock location with this name already exists"
+        )
+
+    return location
+
+@router.put("/{location_id}", response_model=StockLocationResponse)
+def update_stock_location(location_id: int, location_data: StockLocationUpdate, db: Session = Depends(get_db)):
+    """Updates the supplied fields of an existing stock location"""
+    location = db.get(StockLocation, location_id)
+
+    if location is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Stock location not found"
+        )
+
+    update_data = location_data.model_dump(exclude_unset=True)
+
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fields were provided for update"
+        )
+
+    for field, value in update_data.items():
+        setattr(location, field, value)
+
+    try:
+        db.commit()
+        db.refresh(location)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A stock location with this name already exists"
+        )
+
+    return location
+
+@router.delete("/{location_id}", response_model=StockLocationResponse)
+def delete_stock_location(location_id: int, db: Session = Depends(get_db)):
+    """Deletes a stock location if the database permits it"""
+    location = db.get(StockLocation, location_id)
+
+    if location is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Stock location not found"
+        )
+
+    try:
+        db.delete(location)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This location cannot be deleted because it is referenced by other records"
+        )
+
+    return location
