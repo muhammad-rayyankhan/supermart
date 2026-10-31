@@ -7,6 +7,7 @@ Purpose : Starts and configures the FastAPI application and register the API rou
 from fastapi import FastAPI
 
 from app.api.v1.products import router as products_router
+from app.api.v1.stock_locations import router as stock_locations_router
 
 app = FastAPI(
     title="Supermart Stock Replenishment System",
@@ -16,6 +17,10 @@ app = FastAPI(
 # Registers the Product API endpoints under /api/v1
 app.include_router(
     products_router,
+    prefix="/api/v1"
+)
+app.include_router(
+    stock_locations_router,
     prefix="/api/v1"
 )
 
