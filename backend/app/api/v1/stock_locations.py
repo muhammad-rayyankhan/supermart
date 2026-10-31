@@ -1,5 +1,6 @@
 """
 Created at: Oct 30, 2026
+Last edited at: Oct 31, 2026
 Purpose: Defines API endpoints for creating, viewing, updating, and deleting stock locations.
 """
 from fastapi import APIRouter, Depends, HTTPException, status

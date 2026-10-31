@@ -1,6 +1,6 @@
 """
 Created at : Oct 4, 2026
-Last edited at : Oct 30, 2026
+Last edited at : Oct 31, 2026
 Purpose : Starts and configures the FastAPI application and register the API routers
 """
 
