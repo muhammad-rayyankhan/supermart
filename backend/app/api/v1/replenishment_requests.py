@@ -1,10 +1,14 @@
 """
 Created at: Oct 31, 2026
-Last edited at: Nov 1, 2026
+Last edited at: Nov 5, 2026
 
 Purpose: Provides API endpoints for creating, viewing,
 approving, and rejecting stock replenishment requests.
 """
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.models.stock_balance import StockBalance
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -205,3 +209,121 @@ def reject_replenishment_request(
     db.refresh(replenishment_request)
 
     return replenishment_request
+
+
+@router.post(
+    "/{request_id}/fulfill",
+    response_model=ReplenishmentRequestResponse,
+)
+def fulfill_replenishment_request(
+    request_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("store_staff")),
+):
+    """Transfers stock for an approved replenishment request."""
+
+    try:
+        # Lock the request so another transaction cannot fulfill it simultaneously.
+        replenishment_request = db.scalar(
+            select(ReplenishmentRequest)
+            .where(ReplenishmentRequest.id == request_id)
+            .with_for_update()
+        )
+
+        if replenishment_request is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Replenishment request not found.",
+            )
+
+        # Only approved requests can be fulfilled.
+        if replenishment_request.status != "approved":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only approved requests can be fulfilled.",
+            )
+
+        # Retrieve and lock both stock balances in a consistent order.
+        balance_statement = (
+            select(StockBalance)
+            .where(
+                StockBalance.product_id == replenishment_request.product_id,
+                StockBalance.location_id.in_([
+                    replenishment_request.source_location_id,
+                    replenishment_request.destination_location_id,
+                ]),
+            )
+            .order_by(StockBalance.location_id)
+            .with_for_update()
+        )
+
+        balances = db.scalars(balance_statement).all()
+
+        # Identify the source and destination stock records.
+        source_balance = next(
+            (
+                balance for balance in balances
+                if balance.location_id == replenishment_request.source_location_id
+            ),
+            None,
+        )
+
+        destination_balance = next(
+            (
+                balance for balance in balances
+                if balance.location_id == replenishment_request.destination_location_id
+            ),
+            None,
+        )
+
+        # Both locations must have a stock balance for this product.
+        if source_balance is None or destination_balance is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Stock balance is missing for the source or destination location.",
+            )
+
+        # Verify that the source location has enough stock.
+        if source_balance.quantity < replenishment_request.quantity:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Insufficient stock at the source location.",
+            )
+
+        # Transfer the requested quantity between locations.
+        source_balance.quantity -= replenishment_request.quantity
+        destination_balance.quantity += replenishment_request.quantity
+
+        # Mark the request as fulfilled.
+        previous_status = replenishment_request.status
+        replenishment_request.status = "fulfilled"
+
+        # Record the fulfillment in request history.
+        history = RequestHistory(
+            request_id=replenishment_request.id,
+            changed_by=current_user.id,
+            previous_status=previous_status,
+            new_status="fulfilled",
+            comment="Stock transfer completed.",
+        )
+
+        db.add(history)
+
+        # Commit all stock and request changes together.
+        db.commit()
+        db.refresh(replenishment_request)
+
+        return replenishment_request
+
+    except HTTPException:
+        # Roll back any uncommitted changes before returning an API error.
+        db.rollback()
+        raise
+
+    except SQLAlchemyError:
+        # Roll back the entire transaction if a database operation fails.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="The stock transfer could not be completed.",
+        )
