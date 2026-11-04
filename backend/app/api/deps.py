@@ -1,5 +1,5 @@
 """
-Last edited at: Oct 31, 2026
+Last edited at: Nov 1, 2026
 
 Purpose: Provides reusable API dependencies for authentication
 and retrieving the currently authenticated user.
@@ -56,3 +56,23 @@ def get_current_user(
 
     # Return the authenticated user to the protected endpoint.
     return user
+
+def require_role(*allowed_roles: str):
+    """
+    Creates a dependency that allows access only to users
+    whose roles are included in the allowed roles.
+    """
+
+    def role_checker(
+        current_user: User = Depends(get_current_user),
+    ) -> User:
+        # Reject users whose role is not permitted.
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to perform this action.",
+            )
+
+        return current_user
+
+    return role_checker
