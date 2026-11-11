@@ -1,5 +1,5 @@
 /*
-Last edited at: Nov 8, 2026
+Last edited at: Nov 11, 2026
 Purpose: Provides the Supermart staff login interface and authentication.
 */
 
@@ -11,6 +11,13 @@ function App() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [user, setUser] = useState<{
+    id: number
+    full_name: string
+    email: string
+    role: string
+    is_active: boolean
+  } | null>(null)
 
   // Authenticates the staff member through the FastAPI backend.
   async function handleLogin(
@@ -41,7 +48,7 @@ function App() {
       sessionStorage.setItem('user_role', data.user.role)
       sessionStorage.setItem('user', JSON.stringify(data.user))
 
-      alert(`Welcome, ${data.user.full_name}!`)
+      setUser(data.user)
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Something went wrong.',
