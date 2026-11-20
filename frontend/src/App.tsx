@@ -1,10 +1,12 @@
 /*
-Last edited at: Nov 11, 2026
+Last edited at: Nov 20, 2026
 Purpose: Provides the Supermart staff login interface and authentication.
 */
 
+import Dashboard from './Dashboard'
 import { useState } from 'react'
 import './App.css'
+import { number, string } from 'zod'
 
 function App() {
   const [email, setEmail] = useState('')
@@ -56,6 +58,18 @@ function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  // Handle logout
+  function handleLogout() {
+    sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('user_role')
+    sessionStorage.removeItem('user')
+    setUser(null)
+  }
+
+  if(user) {
+    return <Dashboard user={user} onLogout={handleLogout} />
   }
 
   return (
