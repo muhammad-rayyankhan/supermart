@@ -3,7 +3,9 @@ Created at: Oct 13. 2026
 Last edited: Oct 24, 2026
 Purpose: To create a Database model named "User", which will define the database table that stores staff accounts and their roles
 """
-from sqlalchemy import Boolean, String
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
@@ -31,3 +33,16 @@ class User(Base):
         default=True,
         nullable=False,
     ) # Whether the account is active
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )

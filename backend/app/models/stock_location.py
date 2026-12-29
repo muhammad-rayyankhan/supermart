@@ -3,7 +3,9 @@ Created at: Oct 24, 2026
 Purpose: Defines the StockLocation model to represent locations where products are stored, such as the stockroom and shop floor.
 """
 
-from sqlalchemy import String
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
@@ -23,3 +25,23 @@ class StockLocation(Base):
         String(30),
         nullable=False
     ) # Identifies the type of location, such as storage or shelf
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default="true",
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
