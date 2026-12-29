@@ -36,7 +36,7 @@ class PurchaseOrder(Base):
         Index("ix_purchase_orders_supplier_status", "supplier_id", "status"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     po_number: Mapped[str] = mapped_column(
         String(40),
@@ -128,7 +128,7 @@ class PurchaseOrderItem(Base):
         CheckConstraint("unit_cost >= 0", name="ck_po_items_unit_cost_nonnegative"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     purchase_order_id: Mapped[int] = mapped_column(
         ForeignKey("purchase_orders.id", ondelete="RESTRICT"),
@@ -157,7 +157,7 @@ class PurchaseOrderItem(Base):
 class GoodsReceipt(Base):
     __tablename__ = "goods_receipts"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     purchase_order_id: Mapped[int] = mapped_column(
         ForeignKey("purchase_orders.id", ondelete="RESTRICT"),
@@ -200,7 +200,7 @@ class GoodsReceiptItem(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     goods_receipt_id: Mapped[int] = mapped_column(
         ForeignKey("goods_receipts.id", ondelete="RESTRICT"),

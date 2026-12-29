@@ -21,7 +21,7 @@ class SalesRecord(Base):
         Index("ix_sales_records_product_sold_at", "product_id", "sold_at"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     product_id: Mapped[int] = mapped_column(
         ForeignKey("products.id", ondelete="RESTRICT"),

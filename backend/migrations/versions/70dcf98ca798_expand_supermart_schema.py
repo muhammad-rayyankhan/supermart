@@ -31,7 +31,6 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['parent_id'], ['categories.id'], ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id')
     )
-    op.create_index(op.f('ix_categories_id'), 'categories', ['id'], unique=False)
     op.create_index(op.f('ix_categories_parent_id'), 'categories', ['parent_id'], unique=False)
     op.create_index('uq_categories_child_name', 'categories', ['parent_id', 'name'], unique=True, postgresql_where=sa.text('parent_id IS NOT NULL'))
     op.create_index('uq_categories_root_name', 'categories', ['name'], unique=True, postgresql_where=sa.text('parent_id IS NULL'))
@@ -51,7 +50,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('name')
     )
-    op.create_index(op.f('ix_suppliers_id'), 'suppliers', ['id'], unique=False)
     op.create_table('purchase_orders',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('po_number', sa.String(length=40), nullable=False),
@@ -76,7 +74,6 @@ def upgrade() -> None:
     sa.UniqueConstraint('po_number')
     )
     op.create_index(op.f('ix_purchase_orders_destination_location_id'), 'purchase_orders', ['destination_location_id'], unique=False)
-    op.create_index(op.f('ix_purchase_orders_id'), 'purchase_orders', ['id'], unique=False)
     op.create_index(op.f('ix_purchase_orders_status'), 'purchase_orders', ['status'], unique=False)
     op.create_index('ix_purchase_orders_supplier_status', 'purchase_orders', ['supplier_id', 'status'], unique=False)
     op.create_table('goods_receipts',
@@ -91,7 +88,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('receipt_number')
     )
-    op.create_index(op.f('ix_goods_receipts_id'), 'goods_receipts', ['id'], unique=False)
     op.create_index(op.f('ix_goods_receipts_purchase_order_id'), 'goods_receipts', ['purchase_order_id'], unique=False)
     op.create_table('purchase_order_items',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -108,7 +104,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('purchase_order_id', 'product_id', name='uq_po_items_po_product')
     )
-    op.create_index(op.f('ix_purchase_order_items_id'), 'purchase_order_items', ['id'], unique=False)
     op.create_index(op.f('ix_purchase_order_items_product_id'), 'purchase_order_items', ['product_id'], unique=False)
     op.create_table('sales_records',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -126,7 +121,6 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['recorded_by'], ['users.id'], ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id')
     )
-    op.create_index(op.f('ix_sales_records_id'), 'sales_records', ['id'], unique=False)
     op.create_index(op.f('ix_sales_records_location_id'), 'sales_records', ['location_id'], unique=False)
     op.create_index('ix_sales_records_product_sold_at', 'sales_records', ['product_id', 'sold_at'], unique=False)
     op.create_index(op.f('ix_sales_records_sold_at'), 'sales_records', ['sold_at'], unique=False)
@@ -149,7 +143,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('supplier_id', 'product_id', name='uq_supplier_products_supplier_product')
     )
-    op.create_index(op.f('ix_supplier_products_id'), 'supplier_products', ['id'], unique=False)
     op.create_index(op.f('ix_supplier_products_product_id'), 'supplier_products', ['product_id'], unique=False)
     op.create_index('uq_supplier_products_preferred', 'supplier_products', ['product_id'], unique=True, postgresql_where=sa.text('is_preferred = true'))
     op.create_table('goods_receipt_items',
@@ -163,7 +156,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('goods_receipt_id', 'purchase_order_item_id', name='uq_goods_receipt_items_receipt_po_item')
     )
-    op.create_index(op.f('ix_goods_receipt_items_id'), 'goods_receipt_items', ['id'], unique=False)
     op.create_index(op.f('ix_goods_receipt_items_purchase_order_item_id'), 'goods_receipt_items', ['purchase_order_item_id'], unique=False)
     op.create_table('inventory_transactions',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -198,8 +190,6 @@ def upgrade() -> None:
     )
     op.create_index('ix_inv_tx_location_created_at', 'inventory_transactions', ['location_id', 'created_at'], unique=False)
     op.create_index('ix_inv_tx_product_created_at', 'inventory_transactions', ['product_id', 'created_at'], unique=False)
-    op.create_index(op.f('ix_inventory_transactions_id'), 'inventory_transactions', ['id'], unique=False)
-    op.create_index(op.f('ix_inventory_transactions_sales_record_id'), 'inventory_transactions', ['sales_record_id'], unique=False)
     op.create_index(op.f('ix_inventory_transactions_transfer_group_id'), 'inventory_transactions', ['transfer_group_id'], unique=False)
     op.create_index('uq_inv_tx_sales_record', 'inventory_transactions', ['sales_record_id'], unique=True, postgresql_where=sa.text('sales_record_id IS NOT NULL'))
     op.add_column('products', sa.Column('barcode', sa.String(length=64), nullable=True))
@@ -324,39 +314,29 @@ def downgrade() -> None:
     op.drop_column('products', 'barcode')
     op.drop_index('uq_inv_tx_sales_record', table_name='inventory_transactions', postgresql_where=sa.text('sales_record_id IS NOT NULL'))
     op.drop_index(op.f('ix_inventory_transactions_transfer_group_id'), table_name='inventory_transactions')
-    op.drop_index(op.f('ix_inventory_transactions_sales_record_id'), table_name='inventory_transactions')
-    op.drop_index(op.f('ix_inventory_transactions_id'), table_name='inventory_transactions')
     op.drop_index('ix_inv_tx_product_created_at', table_name='inventory_transactions')
     op.drop_index('ix_inv_tx_location_created_at', table_name='inventory_transactions')
     op.drop_table('inventory_transactions')
     op.drop_index(op.f('ix_goods_receipt_items_purchase_order_item_id'), table_name='goods_receipt_items')
-    op.drop_index(op.f('ix_goods_receipt_items_id'), table_name='goods_receipt_items')
     op.drop_table('goods_receipt_items')
     op.drop_index('uq_supplier_products_preferred', table_name='supplier_products', postgresql_where=sa.text('is_preferred = true'))
     op.drop_index(op.f('ix_supplier_products_product_id'), table_name='supplier_products')
-    op.drop_index(op.f('ix_supplier_products_id'), table_name='supplier_products')
     op.drop_table('supplier_products')
     op.drop_index(op.f('ix_sales_records_sold_at'), table_name='sales_records')
     op.drop_index('ix_sales_records_product_sold_at', table_name='sales_records')
     op.drop_index(op.f('ix_sales_records_location_id'), table_name='sales_records')
-    op.drop_index(op.f('ix_sales_records_id'), table_name='sales_records')
     op.drop_table('sales_records')
     op.drop_index(op.f('ix_purchase_order_items_product_id'), table_name='purchase_order_items')
-    op.drop_index(op.f('ix_purchase_order_items_id'), table_name='purchase_order_items')
     op.drop_table('purchase_order_items')
     op.drop_index(op.f('ix_goods_receipts_purchase_order_id'), table_name='goods_receipts')
-    op.drop_index(op.f('ix_goods_receipts_id'), table_name='goods_receipts')
     op.drop_table('goods_receipts')
     op.drop_index('ix_purchase_orders_supplier_status', table_name='purchase_orders')
     op.drop_index(op.f('ix_purchase_orders_status'), table_name='purchase_orders')
-    op.drop_index(op.f('ix_purchase_orders_id'), table_name='purchase_orders')
     op.drop_index(op.f('ix_purchase_orders_destination_location_id'), table_name='purchase_orders')
     op.drop_table('purchase_orders')
-    op.drop_index(op.f('ix_suppliers_id'), table_name='suppliers')
     op.drop_table('suppliers')
     op.drop_index('uq_categories_root_name', table_name='categories', postgresql_where=sa.text('parent_id IS NULL'))
     op.drop_index('uq_categories_child_name', table_name='categories', postgresql_where=sa.text('parent_id IS NOT NULL'))
     op.drop_index(op.f('ix_categories_parent_id'), table_name='categories')
-    op.drop_index(op.f('ix_categories_id'), table_name='categories')
     op.drop_table('categories')
     # ### end Alembic commands ###

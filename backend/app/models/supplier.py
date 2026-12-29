@@ -35,7 +35,7 @@ class Supplier(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     name: Mapped[str] = mapped_column(
         String(150),
@@ -102,7 +102,7 @@ class SupplierProduct(Base):
         CheckConstraint("min_order_qty > 0", name="ck_supplier_products_min_order_positive"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     supplier_id: Mapped[int] = mapped_column(
         ForeignKey("suppliers.id", ondelete="RESTRICT"),

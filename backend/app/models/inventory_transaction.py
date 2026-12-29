@@ -75,7 +75,7 @@ class InventoryTransaction(Base):
         Index("ix_inv_tx_location_created_at", "location_id", "created_at"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     product_id: Mapped[int] = mapped_column(
         ForeignKey("products.id", ondelete="RESTRICT"),
@@ -106,9 +106,9 @@ class InventoryTransaction(Base):
     )
 
     # Direct FK to sales_records for 1-to-1 sale-to-stock-deduction traceability.
+    # Indexed for non-null values by uq_inv_tx_sales_record.
     sales_record_id: Mapped[int | None] = mapped_column(
         ForeignKey("sales_records.id", ondelete="RESTRICT"),
-        index=True,
         nullable=True,
     )
 
