@@ -8,3 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+backend/.venv/
+
+# Database backups
+backups/
+
+# Environment variables
+.env
+.env.*
