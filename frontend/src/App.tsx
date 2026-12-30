@@ -81,7 +81,7 @@ function App() {
       }
 
       sessionStorage.setItem('access_token', data.access_token)
-      sessionStorage.setItem('user_role', data.user_role)
+      sessionStorage.setItem('user_role', data.user.role)
       sessionStorage.setItem('user', JSON.stringify(data.user))
 
       setUser(data.user)

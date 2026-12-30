@@ -3,6 +3,8 @@ Last edited: Oct 31, 2026
 Purpose: Defines Pydantic schemas for validating stock location data and formatting stock location information returned by the API
 """
 
+from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 # Defines the fields required when creating a stock location
@@ -27,17 +29,17 @@ class StockLocationResponse(BaseModel):
 class StockBalanceCreate(BaseModel):
     product_id: int = Field(gt=0)
     location_id: int = Field(gt=0)
-    quantity: int = Field(ge=0)
+    quantity: Decimal = Field(ge=Decimal("0"), max_digits=12, decimal_places=3)
 
 # Defines the fields that can be updated for an existing stock balance
 class StockBalanceUpdate(BaseModel):
-    quantity: int = Field(ge=0)
+    quantity: Decimal = Field(ge=Decimal("0"), max_digits=12, decimal_places=3)
 
 # Defines the stock balance information returned by the API
 class StockBalanceResponse(BaseModel):
     id: int
     product_id: int
     location_id: int
-    quantity: int
+    quantity: Decimal
 
     model_config = ConfigDict(from_attributes=True)

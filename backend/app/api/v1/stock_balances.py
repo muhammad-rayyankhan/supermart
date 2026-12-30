@@ -8,8 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user, require_role
 from app.db.session import get_db
 from app.models.stock_balance import StockBalance
+from app.models.user import User
 from app.schemas.stock import (
     StockBalanceCreate,
     StockBalanceResponse,
@@ -23,13 +25,20 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=list[StockBalanceResponse])
-def get_stock_balances(db: Session = Depends(get_db)):
+def get_stock_balances(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Returns all stock balance records"""
     statement = select(StockBalance).order_by(StockBalance.id)
     return db.scalars(statement).all()
 
 @router.get("/{balance_id}", response_model=StockBalanceResponse)
-def get_stock_balance(balance_id: int, db: Session = Depends(get_db)):
+def get_stock_balance(
+    balance_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Returns one stock balance using its database ID"""
     balance = db.get(StockBalance, balance_id)
 
@@ -42,7 +51,11 @@ def get_stock_balance(balance_id: int, db: Session = Depends(get_db)):
     return balance
 
 @router.post("/", response_model=StockBalanceResponse, status_code=status.HTTP_201_CREATED)
-def create_stock_balance(balance_data: StockBalanceCreate, db: Session = Depends(get_db)):
+def create_stock_balance(
+    balance_data: StockBalanceCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("supervisor", "store_staff")),
+):
     """Creates a stock balance for a product at a location"""
     balance = StockBalance(
         product_id=balance_data.product_id,
@@ -67,8 +80,14 @@ def create_stock_balance(balance_data: StockBalanceCreate, db: Session = Depends
 
     return balance
 
+# Temporary direct-update endpoint; Phase 4.2 replaces stock changes with audited inventory transactions.
 @router.put("/{balance_id}", response_model=StockBalanceResponse)
-def update_stock_balance(balance_id: int, balance_data: StockBalanceUpdate, db: Session = Depends(get_db)):
+def update_stock_balance(
+    balance_id: int,
+    balance_data: StockBalanceUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("supervisor")),
+):
     """Updates the quantity of an existing stock balance"""
     balance = db.get(StockBalance, balance_id)
 
