@@ -116,12 +116,12 @@ def update_stock_location(
     return location
 
 @router.delete("/{location_id}", response_model=StockLocationResponse)
-def delete_stock_location(
+def deactivate_stock_location(
     location_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("supervisor")),
 ):
-    """Deletes a stock location if the database permits it"""
+    """Deactivates a stock location without deleting its database record"""
     location = db.get(StockLocation, location_id)
 
     if location is None:
@@ -130,14 +130,16 @@ def delete_stock_location(
             detail="Stock location not found"
         )
 
+    location.is_active = False
+
     try:
-        db.delete(location)
         db.commit()
+        db.refresh(location)
     except IntegrityError:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This location cannot be deleted because it is referenced by other records"
+            detail="This stock location could not be deactivated due to a data conflict"
         )
 
     return location

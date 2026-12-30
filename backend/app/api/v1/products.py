@@ -95,6 +95,12 @@ def update_product(
 
     update_data = product_data.model_dump(exclude_unset=True)
 
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fields were provided for update"
+        )
+
     for field, value in update_data.items():
         setattr(product, field, value)
 
@@ -127,7 +133,14 @@ def deactivate_product(
 
     product.is_active = False
 
-    db.commit()
-    db.refresh(product)
+    try:
+        db.commit()
+        db.refresh(product)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The product could not be deactivated due to a data conflict"
+        )
 
     return product

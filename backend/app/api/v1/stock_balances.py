@@ -50,6 +50,7 @@ def get_stock_balance(
 
     return balance
 
+# Temporary direct-create endpoint; Phase 4.2 replaces stock changes with audited inventory transactions.
 @router.post("/", response_model=StockBalanceResponse, status_code=status.HTTP_201_CREATED)
 def create_stock_balance(
     balance_data: StockBalanceCreate,

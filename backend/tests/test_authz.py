@@ -13,6 +13,9 @@ from unittest.mock import MagicMock
 from app.api.deps import get_db
 from app.core.security import create_access_token, hash_password
 from app.main import app
+from app.models.product import Product
+from app.models.stock_balance import StockBalance
+from app.models.stock_location import StockLocation
 from app.models.user import User
 
 
@@ -89,14 +92,24 @@ class Phase41AuthzTests(unittest.TestCase):
             1: User(id=1, full_name="Shelf", email="shelf@example.com", password_hash=hash_password("secret123"), role="shelf_staff", is_active=True),
             2: User(id=2, full_name="Store", email="store@example.com", password_hash=hash_password("secret123"), role="store_staff", is_active=True),
             3: User(id=3, full_name="Super", email="super@example.com", password_hash=hash_password("secret123"), role="supervisor", is_active=True),
+            4: User(id=4, full_name="Inactive", email="inactive@example.com", password_hash=hash_password("secret123"), role="supervisor", is_active=False),
         }
         self.current_query_user: User | None = None
 
     def tearDown(self):
         app.dependency_overrides.clear()
 
-    def _override_db_for_user(self, user: User | None):
+    def _override_db_for_user(self, user: User | None, existing_records: dict | None = None):
         self.current_query_user = user
+        records = existing_records or {}
+
+        def fake_refresh(obj):
+            if getattr(obj, "id", None) is None:
+                obj.id = 1
+            if isinstance(obj, Product) and getattr(obj, "is_active", None) is None:
+                obj.is_active = True
+            if isinstance(obj, StockLocation) and getattr(obj, "is_active", None) is None:
+                obj.is_active = True
 
         def fake_get_db():
             db = MagicMock()
@@ -104,6 +117,8 @@ class Phase41AuthzTests(unittest.TestCase):
                 self.current_query_user if model is User else []
             )
             db.scalars.return_value.all.return_value = []
+            db.get.side_effect = lambda model, pk: records.get((model, pk))
+            db.refresh.side_effect = fake_refresh
             yield db
 
         app.dependency_overrides[get_db] = fake_get_db
@@ -191,6 +206,52 @@ class Phase41AuthzTests(unittest.TestCase):
         self.assertEqual(sc, 200)
         self.assertIn("access_token", data)
         self.assertEqual(data["user"]["role"], "supervisor")
+
+    def test_inactive_user_returns_401(self):
+        self._override_db_for_user(self.users[4])
+        sc, _ = call_asgi("GET", "/api/v1/products/", headers=self._auth_header(4))
+        self.assertEqual(sc, 401)
+
+    def test_store_staff_and_supervisor_can_create_stock_balance(self):
+        for uid in (2, 3):  # store_staff and supervisor
+            self._override_db_for_user(self.users[uid])
+            sc, data = call_asgi(
+                "POST",
+                "/api/v1/stock-balances/",
+                headers=self._auth_header(uid),
+                body={"product_id": 1, "location_id": 1, "quantity": "2.500"},
+            )
+            self.assertEqual(sc, 201)
+            self.assertEqual(data["quantity"], "2.500")
+
+    def test_supervisor_can_create_update_and_deactivate_product_and_location(self):
+        product = Product(id=1, sku="SKU1", name="Milk", description=None, is_active=True)
+        location = StockLocation(id=1, name="Storage", location_type="storage", is_active=True)
+        self._override_db_for_user(
+            self.users[3],
+            existing_records={(Product, 1): product, (StockLocation, 1): location},
+        )
+        headers = self._auth_header(3)
+
+        sc_p_create, _ = call_asgi("POST", "/api/v1/products/", headers=headers, body={"sku": "SKU2", "name": "Bread"})
+        sc_p_update, _ = call_asgi("PUT", "/api/v1/products/1", headers=headers, body={"name": "Whole Milk"})
+        sc_p_empty, _ = call_asgi("PUT", "/api/v1/products/1", headers=headers, body={})
+        sc_p_del, p_del_data = call_asgi("DELETE", "/api/v1/products/1", headers=headers)
+
+        self.assertEqual(sc_p_create, 201)
+        self.assertEqual(sc_p_update, 200)
+        self.assertEqual(sc_p_empty, 400)
+        self.assertEqual(sc_p_del, 200)
+        self.assertFalse(p_del_data["is_active"])
+
+        sc_l_create, _ = call_asgi("POST", "/api/v1/stock-locations/", headers=headers, body={"name": "Aisle 2", "location_type": "shelf"})
+        sc_l_update, _ = call_asgi("PUT", "/api/v1/stock-locations/1", headers=headers, body={"name": "Main Storage"})
+        sc_l_del, _ = call_asgi("DELETE", "/api/v1/stock-locations/1", headers=headers)
+
+        self.assertEqual(sc_l_create, 201)
+        self.assertEqual(sc_l_update, 200)
+        self.assertEqual(sc_l_del, 200)
+        self.assertFalse(location.is_active)
 
 
 if __name__ == "__main__":
